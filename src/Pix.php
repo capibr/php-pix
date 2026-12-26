@@ -13,15 +13,15 @@ use Capibr\Core\Support\Random;
 use Capibr\Cpf\Cpf;
 
 /**
- * Validates PIX keys (Banco Central DICT), a composite of the five key types: CPF, CNPJ,
- * e-mail, phone (E.164) and the random key (EVP, a UUID).
+ * Valida chaves PIX (DICT do Banco Central), um composto dos cinco tipos de chave: CPF,
+ * CNPJ, e-mail, telefone (E.164) e a chave aleatória (EVP, um UUID).
  *
- * Validation is format and checksum only (CPF and CNPJ keys go through their own
- * validators); it does not check whether the key is registered in the DICT, which is an
- * online lookup. The detected type is exposed as {@see DocumentMeta::$keyType}.
+ * A validação é só de formato e dígito verificador (as chaves CPF e CNPJ passam pelos
+ * próprios validadores); não confere se a chave está registrada no DICT, que é uma
+ * consulta online. O tipo detectado fica em {@see DocumentMeta::$keyType}.
  *
- * Use it as an object (`(new Pix($value))->validate()`, with allow and deny lists)
- * or through the static shortcuts, which mirror the TypeScript helpers:
+ * Use como objeto (`(new Pix($value))->validate()`, com listas de permissão e de bloqueio)
+ * ou pelos atalhos estáticos, que espelham os auxiliares do TypeScript:
  *
  * | PHP                      | TypeScript       |
  * | ------------------------ | ---------------- |
@@ -35,22 +35,23 @@ use Capibr\Cpf\Cpf;
  */
 final class Pix extends AbstractValidatableDocument
 {
-    /** Random key (EVP): a UUID in 8-4-4-4-12 hexadecimal groups, any version, any case. */
+    /** Chave aleatória (EVP): um UUID em grupos hexadecimais 8-4-4-4-12, de qualquer versão e caixa. */
     private const EVP = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i';
 
-    /** Phone key in E.164: '+', a non-zero leading digit, 3 to 15 digits in all. */
+    /** Chave de telefone em E.164: '+', um primeiro dígito diferente de zero, de 3 a 15 dígitos no total. */
     private const PHONE = '/^\+[1-9][0-9]\d{1,13}$/';
 
     /**
-     * Pragmatic e-mail shape: something, '@', something, '.', something, with no '@' or ASCII
-     * whitespace in the parts (without the u modifier, \s is ASCII whitespace only).
+     * Formato pragmático de e-mail: algo, '@', algo, '.', algo, sem '@' nem espaço em branco
+     * ASCII nas partes (o mesmo conjunto que o TypeScript usa, escrito por extenso porque o
+     * \s do PCRE depende da localidade quando o modificador u não está presente).
      */
-    private const EMAIL = '/^[^@\s]+@[^@\s]+\.[^@\s]+$/';
+    private const EMAIL = '/^[^@\t\n\x0B\f\r ]+@[^@\t\n\x0B\f\r ]+\.[^@\t\n\x0B\f\r ]+$/';
 
-    /** The DICT caps an e-mail key at 77 characters. */
+    /** O DICT limita a chave de e-mail a 77 caracteres. */
     private const EMAIL_MAX_LENGTH = 77;
 
-    /** The 67 area codes (DDD) Anatel assigns in Brazil, used by the phone generator. */
+    /** Os 67 códigos de área (DDD) que a Anatel atribui no Brasil, usados pelo gerador de telefone. */
     private const DDDS = [
         '11', '12', '13', '14', '15', '16', '17', '18', '19', '21', '22', '24', '27', '28', '31',
         '32', '33', '34', '35', '37', '38', '41', '42', '43', '44', '45', '46', '47', '48', '49',
@@ -59,40 +60,40 @@ final class Pix extends AbstractValidatableDocument
         '93', '94', '95', '96', '97', '98', '99',
     ];
 
-    /** Validates $value and returns the rich result; meta->keyType holds the key type. */
+    /** Valida $value e devolve o resultado completo; meta->keyType traz o tipo da chave. */
     public static function validateValue(string $value): ValidationResult
     {
         return (new self($value))->validate();
     }
 
-    /** True when $value is a valid PIX key of any of the five types. */
+    /** True quando $value é uma chave PIX válida de qualquer um dos cinco tipos. */
     public static function isValidValue(string $value): bool
     {
         return (new self($value))->isValid();
     }
 
-    /** PIX keys have no mask: returns the key without the surrounding whitespace. */
+    /** Chaves PIX não têm máscara: devolve a chave sem os espaços em branco das pontas. */
     public static function formatValue(string $value): string
     {
         return (new self($value))->format();
     }
 
-    /** Removes the surrounding whitespace; the key itself is kept as typed. */
+    /** Remove os espaços em branco das pontas; a chave em si fica como foi digitada. */
     public static function stripValue(string $value): string
     {
         return (new self($value))->strip();
     }
 
     /**
-     * Generates a valid PIX key of the given type (a random key by default).
+     * Gera uma chave PIX válida do tipo informado (chave aleatória por padrão).
      *
-     * CPF and CNPJ keys are unmasked; the e-mail uses the reserved `example.com` domain;
-     * the phone is a Brazilian mobile in E.164 (`+55`, a real area code and 9 digits
-     * starting with 9). For test data only: none of them is registered in the DICT.
+     * As chaves CPF e CNPJ vêm sem máscara; o e-mail usa o domínio reservado `example.com`;
+     * o telefone é um celular brasileiro em E.164 (`+55`, um DDD real e 9 dígitos começando
+     * com 9). Só para dados de teste: nenhuma delas está registrada no DICT.
      *
-     * @param string $type One of 'cpf', 'cnpj', 'email', 'phone' or 'evp'.
+     * @param string $type Um de 'cpf', 'cnpj', 'email', 'phone' ou 'evp'.
      *
-     * @throws \InvalidArgumentException When $type is not one of the five key types.
+     * @throws \InvalidArgumentException Quando $type não é um dos cinco tipos de chave.
      */
     public static function generate(string $type = 'evp'): string
     {
@@ -112,9 +113,9 @@ final class Pix extends AbstractValidatableDocument
     }
 
     /**
-     * PIX keys are not digit-only: the value is kept as typed, without the surrounding
-     * whitespace that trim() removes (space, tab, line feed, carriage return, NUL and
-     * vertical tab). The TypeScript side trims the same characters.
+     * Chaves PIX não são só dígitos: o valor fica como foi digitado, sem os espaços em branco
+     * das pontas que trim() remove (espaço, tabulação, quebra de linha, retorno de carro, NUL
+     * e tabulação vertical). O lado TypeScript remove os mesmos caracteres.
      */
     protected function sanitize(string $value): string
     {
@@ -133,13 +134,13 @@ final class Pix extends AbstractValidatableDocument
         };
     }
 
-    /** The detected key type. */
+    /** O tipo de chave detectado. */
     protected function extractMeta(string $normalized): DocumentMeta
     {
         return new DocumentMeta(keyType: self::detectType($normalized));
     }
 
-    /** A random version-4 UUID in lower case. */
+    /** Um UUID versão 4 aleatório, em minúsculas. */
     private static function randomUuid(): string
     {
         $variant = '89ab'[Random::randomInt(0, 3)];
@@ -148,7 +149,7 @@ final class Pix extends AbstractValidatableDocument
             . $variant . self::randomHex(3) . '-' . self::randomHex(12);
     }
 
-    /** $count random lower-case hexadecimal digits. */
+    /** $count dígitos hexadecimais aleatórios, em minúsculas. */
     private static function randomHex(int $count): string
     {
         $out = '';
@@ -160,8 +161,8 @@ final class Pix extends AbstractValidatableDocument
     }
 
     /**
-     * Classifies the key by its shape. Order matters: '+' and '@' are unambiguous; a UUID
-     * is checked before the digit-only lengths of CPF (11) and CNPJ (14).
+     * Classifica a chave pelo formato. A ordem importa: '+' e '@' não deixam dúvida; o UUID
+     * é verificado antes dos tamanhos só de dígitos do CPF (11) e do CNPJ (14).
      *
      * @return 'cpf'|'cnpj'|'email'|'phone'|'evp'|null
      */

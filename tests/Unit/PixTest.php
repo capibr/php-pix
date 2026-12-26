@@ -10,7 +10,7 @@ use Capibr\Pix\Pix;
 describe(Pix::class, function () {
 
     it('accepts each of the five key types and reports keyType', function () {
-        // List of [key, type] pairs: avoids PHP turning numeric string keys into integers.
+        // Lista de pares [chave, tipo]: evita que o PHP transforme chaves string numéricas em inteiros.
         $cases = [
             ['52998224725', 'cpf'],
             ['84773274000103', 'cnpj'],
@@ -136,7 +136,7 @@ describe(Pix::class, function () {
     });
 
     it('counts the e-mail length in bytes, as the TypeScript side does', function () {
-        // 'é' is two bytes in UTF-8.
+        // 'é' ocupa dois bytes em UTF-8.
         expect((new Pix('é' . str_repeat('a', 69) . '@x.com'))->isValid())->toBeTrue() // 77 bytes
             ->and((new Pix('éé' . str_repeat('a', 68) . '@x.com'))->validate()->reason)->toBe(ReasonCode::InvalidFormat); // 78
     });
@@ -168,11 +168,11 @@ describe(Pix::class, function () {
     });
 
     it('accepts E.164 from 3 to 15 digits (phone key)', function () {
-        expect((new Pix('+551'))->validate()->meta?->keyType)->toBe('phone') // 3 digits
+        expect((new Pix('+551'))->validate()->meta?->keyType)->toBe('phone') // 3 dígitos
             ->and((new Pix('+' . str_repeat('1', 15)))->validate()->meta?->keyType)->toBe('phone') // 15
             ->and((new Pix('+5511987654321'))->validate()->meta?->keyType)->toBe('phone')
             ->and((new Pix('+12025550123'))->validate()->meta?->keyType)->toBe('phone')
-            ->and((new Pix('+90'))->validate()->reason)->toBe(ReasonCode::InvalidFormat) // 2 digits
+            ->and((new Pix('+90'))->validate()->reason)->toBe(ReasonCode::InvalidFormat) // 2 dígitos
             ->and((new Pix('+' . str_repeat('1', 16)))->validate()->reason)->toBe(ReasonCode::InvalidFormat); // 16
     });
 
@@ -206,8 +206,8 @@ describe(Pix::class, function () {
     });
 
     it('answers a 1 MB input in linear time, without backtracking', function () {
-        // Guards against a regular expression that backtracks: the run would take minutes
-        // or end in a PCRE backtrack-limit error.
+        // Protege contra uma expressão regular com backtracking: a execução levaria minutos
+        // ou terminaria num erro de limite de backtracking do PCRE.
         $mb = 1024 * 1024;
         foreach ([
             str_repeat('1', $mb),

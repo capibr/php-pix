@@ -8,8 +8,8 @@ use Capibr\Cpf\Cpf;
 use Capibr\Pix\Pix;
 
 /**
- * Makes Random::randomInt() return $numbers in order, then fall back to random_int().
- * Returns the list of [min, max] ranges it was asked for.
+ * Faz Random::randomInt() devolver $numbers em ordem e depois voltar a random_int().
+ * Devolve a lista dos intervalos [min, max] pedidos.
  *
  * @param list<int> $numbers
  * @return ArrayObject<int, array{int, int}>
@@ -89,7 +89,7 @@ describe('Pix::generate()', function () {
     });
 
     it('builds the random key from hexadecimal digits, version 4 and a variant', function () {
-        // The variant first, then 30 hexadecimal digits (8 + 4 + 3 + 3 + 12).
+        // Primeiro a variante, depois 30 dígitos hexadecimais (8 + 4 + 3 + 3 + 12).
         $hex = [];
         for ($i = 0; $i < 30; $i++) {
             $hex[] = $i % 16;
